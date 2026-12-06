@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.8 - 2026-12-06
+
+- Enforce the 24-hour download retention period when fetching tool files, even before the next cleanup runs. Recent downloads remain available to their owner.
+
 ## 2.5.7 - 2026-11-28
 
 - Merge pasted cookies into the saved set, updating matching records and removing duplicates without losing other cookies. Validate the merged size and serialize concurrent additions.

@@ -136,6 +136,7 @@ try {
     $plugin = $submit('', false, true, ['other.test']);
     $check('native settings removes selected domains', $app->getPlugins()->savePluginSettings($plugin, $app->getRequest()->getBodyParam('settings')) && $store->summary()[0]['domain'] === 'example.test' && count($store->summary()) === 1);
     $check('domain selections never enter project config', !str_contains(json_encode($app->getProjectConfig()->writes), 'removeCookieDomains'));
+    require __DIR__ . '/tool-expiry.php';
     require __DIR__ . '/cookie-utility.php';
     echo 'Craft ' . $app->getVersion() . "\n";
 } finally {

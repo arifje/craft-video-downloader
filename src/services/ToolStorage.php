@@ -76,6 +76,11 @@ final class ToolStorage
         if ($dir === false || $base === false || dirname($dir) !== $base) {
             return null;
         }
+        clearstatcache(true, $dir);
+        $modified = @filemtime($dir);
+        if ($modified === false || $modified < time() - self::TTL_SECONDS) {
+            return null;
+        }
         foreach (glob($dir . '/*') ?: [] as $path) {
             $real = realpath($path);
             if ($real !== false && is_file($real) && dirname($real) === $dir) {
