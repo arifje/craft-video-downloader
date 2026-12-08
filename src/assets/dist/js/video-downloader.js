@@ -211,6 +211,9 @@
       resizable: false,
       onHide: function () {
         $container.data('vdModalOpen', false);
+        if (sizeObserver) {
+          sizeObserver.disconnect();
+        }
         if (inspectTimer) {
           clearInterval(inspectTimer);
           inspectTimer = null;
@@ -221,6 +224,26 @@
         }
       },
     });
+
+    // Craft caps a modal at the window height and clips what does not fit, so
+    // the body scrolls (CSS) and the modal is re-measured whenever a step shows
+    // or hides content; otherwise the footer with Download can end up cut off.
+    var relayoutFrame = null;
+    var relayout = function () {
+      if (relayoutFrame !== null) {
+        return;
+      }
+      relayoutFrame = (window.requestAnimationFrame || function (fn) { return window.setTimeout(fn, 16); })(function () {
+        relayoutFrame = null;
+        if (modal.visible && typeof modal.updateSizeAndPosition === 'function') {
+          modal.updateSizeAndPosition();
+        }
+      });
+    };
+    var sizeObserver = typeof MutationObserver === 'function' ? new MutationObserver(relayout) : null;
+    if (sizeObserver) {
+      sizeObserver.observe($modal.find('.body')[0], { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+    }
 
     var $url = $modal.find('.vd-url');
     var $submit = $modal.find('.vd-submit');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.9 - 2026-12-08
+
+- Fixed the Download button in the Scrape URL modal being cut off on shorter screens. Craft limits a modal to the window height and hid whatever did not fit, so a long list of resolutions pushed the footer out of view. The modal now scrolls, Cancel and Download stay pinned at the bottom, and the modal is resized whenever a step shows or hides content.
+
 ## 2.5.8 - 2026-12-06
 
 - Enforce the 24-hour download retention period when fetching tool files, even before the next cleanup runs. Recent downloads remain available to their owner.

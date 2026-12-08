@@ -57,6 +57,9 @@ function boot(settingsVar, fields) {
       modals.push(this);
       this.opts = opts || {};
       this.hide = () => { this.opts.onHide && this.opts.onHide(); };
+      this.visible = true;
+      this.resized = 0;
+      this.updateSizeAndPosition = () => { this.resized++; };
     },
   };
   if (settingsVar !== undefined) win.videoDownloaderSettings = settingsVar;
@@ -232,6 +235,8 @@ console.log('Field modal: options step');
   await new Promise((r) => setTimeout(r, 10));
   check('loading row hidden after', $m.find('.vd-loading').attr('hidden') !== undefined);
   check('options visible', $m.find('.vd-options').attr('hidden') === undefined);
+  await new Promise((r) => setTimeout(r, 40));
+  check('modal re-measured after options appear (footer stays visible)', t.modals[0].resized > 0);
   check('video title shown', $m.find('.vd-otitle').text() === 'Portrait clip');
   const radios = $m.find('.vd-res input');
   check('one radio per resolution', radios.length === 3);

@@ -13,8 +13,23 @@
   max-width: calc(100vw - 48px);
 }
 
+/* Craft caps the modal's height at the window and hides overflow, so a long
+   list of resolutions pushed the footer (Cancel / Download) out of view. Let
+   the modal scroll and keep the footer pinned to its bottom edge. (Garnish
+   shows the modal with an inline display:block, so no flex layout here.) */
+.modal.vd-modal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .vd-modal .body {
   padding: 24px;
+}
+
+.vd-modal .footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
 
 .vd-modal .vd-title {
