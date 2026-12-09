@@ -75,6 +75,19 @@ try {
 }
 check('failed extraction cleans snapshots', glob($scratch . '/credentials/jar-*') === []);
 putenv('VD_COOKIE_ERROR');
+putenv('VD_COOKIE_LOGIN_ERROR=1');
+try {
+    $downloader->inspect('https://videos.example-cdn.test/clip');
+    check('login error with cookies is reported', false);
+} catch (Throwable $e) {
+    $m = $e->getMessage();
+    check('yt-dlp login error shown when cookies are used', str_contains($m, 'Account authentication is required') && str_contains($m, 'does not accept them as a login'));
+    check('yt-dlp cookie CLI advice and warnings dropped', !str_contains($m, '--cookies') && !str_contains($m, 'WARNING'));
+}
+putenv('VD_COOKIE_LOGIN_ERROR');
+putenv('VD_COOKIE_HEADER_ERROR=1');
+check('error with a cookie header stays generic', throws(fn() => $downloader->inspect('https://videos.example-cdn.test/clip'), 'Authenticated extraction'));
+putenv('VD_COOKIE_HEADER_ERROR');
 putenv('VD_COOKIE_ECHO=1');
 $store->save(str_replace(' secret=value  ', 'secret=value', $normalized) . ".example.test\tTRUE\t/\tFALSE\t0\tflag\t1\n");
 $info = $downloader->inspect('https://videos.example-cdn.test/clip');

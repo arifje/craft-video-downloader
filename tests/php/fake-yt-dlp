@@ -52,6 +52,14 @@ if (($expected = getenv('VD_EXPECT_COOKIE')) !== false && $expected !== '') {
         fwrite(STDERR, 'Expected private cookies were not provided.');
         exit(65);
     }
+    if (getenv('VD_COOKIE_LOGIN_ERROR')) {
+        fwrite(STDERR, "WARNING: [Reddit] Session request failed: HTTP Error 403: Blocked\nERROR: [Reddit] zs6u2y: Account authentication is required. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ  for how to manually pass cookies\n");
+        exit(1);
+    }
+    if (getenv('VD_COOKIE_HEADER_ERROR')) {
+        fwrite(STDERR, "ERROR: request failed with Cookie: a=b\n");
+        exit(1);
+    }
     if (getenv('VD_COOKIE_ERROR')) {
         fwrite(STDERR, "ERROR: " . file_get_contents($jar));
         exit(1);

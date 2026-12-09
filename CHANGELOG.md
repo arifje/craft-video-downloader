@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.10 - 2026-12-09
+
+- When a download with saved cookies fails, the message now shows yt-dlp's own error (for example "Account authentication is required") instead of only "Authenticated extraction failed". Only yt-dlp's ERROR lines are shown, and only when they contain no cookie value, cookie header or cookie record; otherwise the generic message stays. When the site asks for a login, the message says the saved cookies were not accepted as a login and should be exported again while signed in.
+
 ## 2.5.9 - 2026-12-08
 
 - Fixed the Download button in the Scrape URL modal being cut off on shorter screens. Craft limits a modal to the window height and hid whatever did not fit, so a long list of resolutions pushed the footer out of view. The modal now scrolls, Cancel and Download stay pinned at the bottom, and the modal is resized whenever a step shows or hides content.

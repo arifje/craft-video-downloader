@@ -956,8 +956,6 @@ final class Downloader
             $credentialContent = $jar !== null ? (string) @file_get_contents($jar) : '';
             $result = $this->executeProcess($cmd, $onLine, $timeout, $cwd);
             if ($result !== null && $jar !== null) {
-                // yt-dlp diagnostics can contain cookie records/headers. Never publish them.
-                $result['stderr'] = $result['stderr'] === '' ? '' : 'Authenticated extraction failed or emitted diagnostics. Check cookies and yt-dlp configuration.';
                 $values = [];
                 foreach (explode("\n", $credentialContent) as $line) {
                     $fields = explode("\t", $line);
@@ -965,6 +963,9 @@ final class Downloader
                         $values[] = $fields[6];
                     }
                 }
+                // yt-dlp diagnostics can contain cookie records/headers. Only its own
+                // ERROR lines are passed on, and only when they carry no cookie data.
+                $result['stderr'] = $this->authenticatedStderr($result['stderr'], $values);
                 $info = json_decode($result['stdout'], true);
                 if (is_array($info)) {
                     $result['stdout'] = json_encode($this->redactCookieInfo($info, $values)) ?: '{}';
@@ -976,6 +977,46 @@ final class Downloader
                 @unlink($jar);
             }
         }
+    }
+
+    /**
+     * The part of yt-dlp's stderr that may be shown after a run with cookies:
+     * its own "ERROR:" lines, as long as none of them contains a cookie value,
+     * a cookie header or a cookie record. Anything else becomes a generic message.
+     *
+     * @param string[] $values cookie values that were sent
+     */
+    private function authenticatedStderr(string $stderr, #[\SensitiveParameter] array $values): string
+    {
+        if (trim($stderr) === '') {
+            return '';
+        }
+        $generic = 'Authenticated extraction failed or emitted diagnostics. Check cookies and yt-dlp configuration.';
+
+        $errors = [];
+        foreach (preg_split('/\r?\n/', $stderr) ?: [] as $line) {
+            if (str_starts_with($line, 'ERROR: ')) {
+                $errors[] = $line;
+            }
+        }
+        if ($errors === []) {
+            return $generic;
+        }
+        $text = implode("\n", $errors);
+        if (str_contains($text, "\t") || preg_match('/(set-)?cookie\s*:|authorization\s*:|#\s*Netscape|HttpOnly_/i', $text)) {
+            return $generic;
+        }
+        foreach ($values as $value) {
+            if (strlen($value) >= 4 && str_contains($text, $value)) {
+                return $generic;
+            }
+        }
+        if (preg_match('/authentication is required|login required|sign in to confirm|requires? (a )?log ?in|use --cookies/i', $text)) {
+            // yt-dlp's own advice ("Use --cookies-from-browser or --cookies …") does not apply here.
+            $text = preg_replace('/\s*Use --cookies.*$/s', '', $text) ?? $text;
+            $text .= ' The saved cookies were sent, but the site does not accept them as a login. Export them again while signed in to that site and paste them in the Video Downloader cookies utility.';
+        }
+        return $text;
     }
 
     /** Strip credential-bearing metadata recursively without damaging JSON numbers. */
