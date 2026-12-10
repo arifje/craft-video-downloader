@@ -41,8 +41,10 @@ check('bad legacy path ignored when managed credentials exist', $read($store, '/
 foreach (['invalid', "# Netscape HTTP Cookie File\n", str_replace("\tTRUE\t", "\tyes\t", $normalized), str_replace('replacement-value', "bad\0value", $replacement), str_repeat('x', Cookies::MAX_BYTES + 1)] as $invalid) {
     check('invalid input rejected without replacing saved credentials', throws(fn() => $store->save($invalid)) && $read($store) === $replacement);
 }
+check('content returns saved file as stored', $store->content() === $read($store));
 check('clear and replacement rejected', throws(fn() => $store->save($original, true)) && $store->configured());
 $store->save('', true);
+check('content is null after clearing', $store->content() === null && !$store->configured());
 check('missing legacy file is a clear error', throws(fn() => $store->snapshot('/missing'), 'unreadable'));
 if (function_exists('posix_geteuid') && posix_geteuid() !== 0) {
     chmod($legacy, 0000);

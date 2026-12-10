@@ -56,13 +56,15 @@
         {% else %}
             <p class="light">{{ 'The saved cookie file could not be read.'|t('app') }}</p>
         {% endif %}
-        <p class="light">{{ 'Select domains to remove when saving. Subdomains are separate rows. Cookie names and values are not shown. Removing every domain clears saved cookies and enables the legacy Cookies file fallback. Do not combine removal with adding cookies or Clear saved cookies.'|t('app') }}</p>
+        <p class="light">{{ 'Select domains to remove when saving. Subdomains are separate rows. Cookie names and values are not shown. Removing every domain clears saved cookies and enables the legacy Cookies file fallback. Do not combine removal with adding cookies or clearing all cookies.'|t('app') }}</p>
     </div>
 {% endif %}
 
+{% if showClearCheckbox ?? true %}
 {{ forms.checkboxField({
     label: 'Clear saved cookies'|t('app'),
     instructions: 'Remove pasted cookies on Save. The legacy Cookies file will be used if configured. Do not paste cookies while clearing.'|t('app'),
     name: 'clearCookies',
     checked: false,
 }) }}
+{% endif %}

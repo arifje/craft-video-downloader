@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 - 2026-12-10
+
+- The Video Downloader Cookies utility has a **Download cookies.txt** button that downloads the saved cookies file as it is stored. Administrators only; Craft asks for the password first, the response is not cached and each download is logged.
+- The utility has a **Clear all cookies** button that removes every saved cookie after a confirmation. It replaces the "Clear saved cookies" checkbox in the utility; the plugin settings page keeps the checkbox.
+
 ## 2.5.10 - 2026-12-09
 
 - When a download with saved cookies fails, the message now shows yt-dlp's own error (for example "Account authentication is required") instead of only "Authenticated extraction failed". Only yt-dlp's ERROR lines are shown, and only when they contain no cookie value, cookie header or cookie record; otherwise the generic message stays. When the site asks for a login, the message says the saved cookies were not accepted as a login and should be exported again while signed in.

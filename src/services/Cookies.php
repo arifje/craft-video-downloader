@@ -37,6 +37,26 @@ final class Cookies
     }
 
     /**
+     * The saved cookies.txt as it is stored, or null when none is saved.
+     * Only for an administrator's explicit export; never render it in a page.
+     */
+    public function content(): ?string
+    {
+        $path = $this->directory . '/cookies.txt';
+        if (!$this->configured()) {
+            return null;
+        }
+        if (is_link($path) || !is_file($path)) {
+            throw new \RuntimeException('Saved cookies must be a readable regular file.');
+        }
+        $content = @file_get_contents($path, false, null, 0, self::MAX_BYTES + 1);
+        if ($content === false) {
+            throw new \RuntimeException('Saved cookies are unreadable. Check credential storage permissions.');
+        }
+        return $content;
+    }
+
+    /**
      * What is saved, without any cookie names or values: per domain the number
      * of cookies and the earliest expiry (null when they are session cookies).
      *

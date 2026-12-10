@@ -5,7 +5,51 @@
     {{ actionInput('video-downloader/cookies/save') }}
     {{ hiddenInput('pluginHandle', 'video-downloader') }}
     {% namespace 'settings' %}
-        {% include 'video-downloader/_cookies' with { settings: settings, cookiesConfigured: cookiesConfigured, cookiesSavedAt: cookiesSavedAt ?? null, cookiesSummary: cookiesSummary ?? [] } only %}
+        {% include 'video-downloader/_cookies' with { settings: settings, cookiesConfigured: cookiesConfigured, cookiesSavedAt: cookiesSavedAt ?? null, cookiesSummary: cookiesSummary ?? [], showClearCheckbox: false } only %}
     {% endnamespace %}
     <button type="submit" class="btn submit">{{ 'Save cookies'|t('app') }}</button>
 </form>
+
+{% if cookiesConfigured %}
+    <hr>
+    <div class="flex" id="vd-cookie-actions">
+        <form method="post" accept-charset="UTF-8" id="vd-cookies-download">
+            {{ csrfInput() }}
+            {{ actionInput('video-downloader/cookies/download') }}
+            <button type="submit" class="btn" data-icon="download">{{ 'Download cookies.txt'|t('app') }}</button>
+        </form>
+        <form method="post" accept-charset="UTF-8" id="vd-cookies-clear">
+            {{ csrfInput() }}
+            {{ actionInput('video-downloader/cookies/clear') }}
+            <button type="submit" class="btn" data-icon="trash">{{ 'Clear all cookies'|t('app') }}</button>
+        </form>
+    </div>
+    <p class="light">{{ 'The download contains every saved login cookie in plain text. Keep the file private and delete it when you are done. You are asked for your password first.'|t('app') }}</p>
+
+    {% js %}
+    (function () {
+        var download = document.getElementById('vd-cookies-download');
+        var clear = document.getElementById('vd-cookies-clear');
+        if (download) {
+            download.addEventListener('submit', function (e) {
+                if (download.dataset.elevated === '1') {
+                    download.dataset.elevated = '';
+                    return;
+                }
+                e.preventDefault();
+                Craft.elevatedSessionManager.requireElevatedSession(function () {
+                    download.dataset.elevated = '1';
+                    download.requestSubmit();
+                });
+            });
+        }
+        if (clear) {
+            clear.addEventListener('submit', function (e) {
+                if (!window.confirm({{ 'Remove all saved cookies? Downloads that need a login stop working until you paste new cookies. This cannot be undone.'|t('app')|json_encode|raw }})) {
+                    e.preventDefault();
+                }
+            });
+        }
+    })();
+    {% endjs %}
+{% endif %}

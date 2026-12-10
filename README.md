@@ -142,7 +142,11 @@ For security the field always renders empty after saving: saved cookie names and
 values are never put back into the page. Below the field a **Saved cookies** table
 shows each domain, its number of cookies and the first expiry (expired ones are
 marked), and the tip shows when the cookies were last saved. Save with a blank field to preserve them, paste a new
-export to add or update cookies, or select **Clear saved cookies** and Save to remove them.
+export to add or update cookies. In the utility, **Clear all cookies** removes every saved
+cookie after a confirmation (on the plugin settings page the **Clear saved cookies** checkbox does the same on Save).
+**Download cookies.txt** gives an administrator the saved file as it is stored, for example
+to check which cookies a site received. Craft asks for the password first (elevated session),
+the response is never cached, and each download and clear is written to the log.
 Adding cookies and clearing cannot be submitted together. Only administrators may
 change cookies, through a CSRF-protected form. The utility works with
 `allowAdminChanges=false` because it changes private runtime credentials, not
