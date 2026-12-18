@@ -78,7 +78,7 @@ final class Cookies
             if (count($fields) !== 7) {
                 continue;
             }
-            $domain = ltrim($fields[0], '.');
+            $domain = strtolower(ltrim($fields[0], '.'));
             $expires = (int) $fields[4] > 0 ? (int) $fields[4] : null;
             $row = $domains[$domain] ?? ['domain' => $domain, 'count' => 0, 'expires' => null];
             $row['count']++;
@@ -253,6 +253,7 @@ final class Cookies
                 }
             }
             if ($removeDomains !== []) {
+                $removeDomains = array_map('strtolower', $removeDomains);
                 $snapshot = $this->snapshot();
                 if ($snapshot === null) {
                     return;
@@ -268,7 +269,7 @@ final class Cookies
                     foreach (explode("\n", $saved) as $line) {
                         if ($line !== '' && (!str_starts_with($line, '#') || str_starts_with($line, '#HttpOnly_'))) {
                             $fields = explode("\t", str_starts_with($line, '#HttpOnly_') ? substr($line, 10) : $line);
-                            if (in_array(ltrim($fields[0], '.'), $removeDomains, true)) {
+                            if (in_array(strtolower(ltrim($fields[0], '.')), $removeDomains, true)) {
                                 $removed++;
                                 continue;
                             }

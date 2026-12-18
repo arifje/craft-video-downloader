@@ -324,7 +324,7 @@ MIT © arifje
 
 Select **Remove** beside the domains in the saved-cookie table, then save. This
 removes all cookies for those exact displayed domains (including HttpOnly and
-leading-dot variants); subdomains have their own rows. Names and values stay
+leading-dot variants). Domain matching ignores letter case. Subdomains have their own rows. Names and values stay
 hidden. Leave the paste field blank and do not select **Clear saved cookies**
 when removing selected domains. Removing the final domain clears managed cookies,
 so the legacy Cookies file is used if configured; legacy files are never edited.

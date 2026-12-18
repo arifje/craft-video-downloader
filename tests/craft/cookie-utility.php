@@ -65,10 +65,42 @@ foreach (['csrf', 'non-admin', 'anonymous', 'get'] as $case) {
     $check('utility denies ' . $case . ' and preserves credentials', $denied && $readCookies() === $replacement);
     $app->getUser()->setIdentity(new User(['id' => 1234567, 'admin' => true]));
 }
-$response = $utilitySave("other.test\tFALSE\t/\tFALSE\t0\tother\tprivate-value\n");
+$response = $utilitySave("#HttpOnly_.OTHER.test\tTRUE\t/\tTRUE\t0\tsecond\tfixture-only\nother.test\tFALSE\t/\tFALSE\t0\tother\tprivate-value\n");
 $check('utility addition keeps existing credentials', $response->getStatusCode() === 200 && str_starts_with($readCookies(), $replacement) && !str_contains(json_encode($response->data), 'private-value'));
 $html = CookieUtility::contentHtml();
 $check('domain removal controls render without cookie values', str_contains($html, 'settings[removeCookieDomains][]') && str_contains($html, 'aria-label="Remove cookies for other.test"') && !str_contains($html, 'private-value'));
+$check('mixed-case domains share one row and count', count($store->summary()) === 2 && $store->summary()[1]['count'] === 2);
+// Exercise the real download action with a synthetic elevated session.
+$originalUser = $app->getUser();
+$fixtureUser = new class(['identityClass' => User::class, 'enableSession' => false]) extends \craft\web\User {
+    public bool $elevated = false;
+    public function getHasElevatedSession(): bool { return $this->elevated; }
+};
+$fixtureUser->setIdentity($originalUser->getIdentity());
+$app->set('user', $fixtureUser);
+try {
+    $download = static function () use ($app, $submit): Response {
+        $plugin = $submit('');
+        $app->getRequest()->cp = true;
+        $app->getRequest()->getHeaders()->set('Accept', 'application/json');
+        $app->set('response', new Response());
+        $app->controller = new CookiesController('cookies', $plugin);
+        return $app->controller->runAction('download');
+    };
+    try {
+        $download();
+        $denied = false;
+    } catch (HttpException $e) {
+        $denied = $e->statusCode === 403;
+    }
+    $check('cookie download requires elevated access', $denied);
+    $fixtureUser->elevated = true;
+    $attachment = $download();
+    $check('download preserves original case and cookie bytes', $attachment->content === $readCookies() && str_contains($attachment->content, '#HttpOnly_.OTHER.test'));
+    $check('download is a private attachment', str_contains($attachment->getHeaders()->get('Cache-Control'), 'no-store') && str_contains($attachment->getHeaders()->get('Content-Disposition'), 'cookies.txt'));
+} finally {
+    $app->set('user', $originalUser);
+}
 $response = $utilitySave('', false, true, 'POST', ['other.test']);
 $check('utility removes selected domains on locked production', $response->getStatusCode() === 200 && $readCookies() === $replacement);
 $check('domain selections stripped before settings persistence', $app->getRequest()->getBodyParam('settings.removeCookieDomains') === null && !isset($_POST['settings']['removeCookieDomains']));

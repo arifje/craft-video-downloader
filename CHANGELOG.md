@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1 - 2026-12-18
+
+- Group saved cookies by domain regardless of capitalization. Removing a domain now removes all case variants while keeping subdomains separate.
+
 ## 2.6.0 - 2026-12-10
 
 - The Video Downloader Cookies utility has a **Download cookies.txt** button that downloads the saved cookies file as it is stored. Administrators only; Craft asks for the password first, the response is not cached and each download is logged.
