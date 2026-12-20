@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2 - 2026-12-20
+
+- Reject JSON imports with missing or null cookie values to prevent accidental overwrites. Explicitly empty strings remain valid.
+
 ## 2.6.1 - 2026-12-18
 
 - Group saved cookies by domain regardless of capitalization. Removing a domain now removes all case variants while keeping subdomains separate.

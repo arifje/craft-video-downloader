@@ -43,6 +43,19 @@ $check('utility replaces cookies on locked production', $response->getStatusCode
 $check('utility response contains no credentials', !str_contains(json_encode($response->data), 'replacement-utility-fixture'));
 $response = $utilitySave('');
 $check('utility blank input preserves saved cookies', $response->getStatusCode() === 200 && $readCookies() === $replacement);
+$sessionCookie = ['domain' => '.example.test', 'name' => 'session', 'httpOnly' => true, 'secure' => true];
+foreach (['missing' => [], 'null' => ['value' => null]] as $case => $fields) {
+    $response = $utilitySave(json_encode([
+        ['domain' => 'other.test', 'name' => 'other', 'value' => $secret],
+        $sessionCookie + $fields,
+    ], JSON_THROW_ON_ERROR));
+    $check("utility rejects a $case JSON value without partial updates", $response->getStatusCode() === 400
+        && !str_contains(json_encode($response->data), $secret) && $readCookies() === $replacement);
+}
+$response = $utilitySave(json_encode([$sessionCookie + ['value' => '']], JSON_THROW_ON_ERROR));
+$check('utility accepts an explicitly empty JSON cookie value', $response->getStatusCode() === 200
+    && $readCookies() === str_replace($secret, '', $content));
+$utilitySave($replacement);
 $response = $utilitySave('invalid ' . $secret);
 $check('utility validation error is safe and preserves cookies', $response->getStatusCode() === 400 && !str_contains(json_encode($response->data), $secret) && $readCookies() === $replacement);
 $response = $utilitySave(['unexpected' => $secret]);

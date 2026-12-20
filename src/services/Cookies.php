@@ -156,7 +156,7 @@ final class Cookies
         foreach ($data as $i => $cookie) {
             $domain = is_array($cookie) ? ($cookie['domain'] ?? null) : null;
             $name = is_array($cookie) ? ($cookie['name'] ?? null) : null;
-            $value = is_array($cookie) ? ($cookie['value'] ?? '') : null;
+            $value = is_array($cookie) ? ($cookie['value'] ?? null) : null;
             if (!is_string($domain) || $domain === '' || !is_string($name) || $name === '' || !is_scalar($value)
                 || preg_match('/[\t\n]/', $domain . $name . (string) $value)) {
                 throw new \InvalidArgumentException(sprintf('JSON cookie %d needs a domain, a name and a value.', $i + 1));

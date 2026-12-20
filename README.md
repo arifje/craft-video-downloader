@@ -133,8 +133,9 @@ and set **JS runtime (YouTube)** to `$VIDEO_DOWNLOADER_JS_RUNTIME`. The settings
 
 In **Utilities → Video Downloader Cookies**, paste a Netscape cookies.txt export
 or a JSON export from an extension such as Cookie-Editor or EditThisCookie (a
-Playwright storage state works too). JSON is converted to cookies.txt. A missing
-header, a BOM, spaces where tabs should be and decimal expiry times are fixed;
+Playwright storage state works too). Each JSON cookie must include a `value`. An empty string is valid.
+A missing or null value rejects the entire import and leaves saved cookies unchanged.
+JSON is converted to cookies.txt. A missing header, a BOM, spaces where tabs should be and decimal expiry times are fixed;
 cookie values and `#HttpOnly_` lines are preserved. A rejected paste names the line
 that is wrong, and nothing is saved.
 
