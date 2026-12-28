@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.3 - 2026-12-28
+
+- Show where to refresh Instagram cookies when yt-dlp receives HTML instead of JSON during inspection or download with cookies.
+
 ## 2.6.2 - 2026-12-20
 
 - Reject JSON imports with missing or null cookie values to prevent accidental overwrites. Explicitly empty strings remain valid.

@@ -1011,6 +1011,9 @@ final class Downloader
                 return $generic;
             }
         }
+        if (preg_match('/^ERROR: \[Instagram\][^\r\n]*Failed to parse JSON[^\r\n]*(?:<!DOCTYPE|<html\b)/im', $text)) {
+            return 'Instagram returned an unexpected response. Your session cookies may have expired. Refresh your Instagram cookies in Utilities → Video Downloader Cookies and try again.';
+        }
         if (preg_match('/authentication is required|login required|sign in to confirm|requires? (a )?log ?in|use --cookies/i', $text)) {
             // yt-dlp's own advice ("Use --cookies-from-browser or --cookies …") does not apply here.
             $text = preg_replace('/\s*Use --cookies.*$/s', '', $text) ?? $text;

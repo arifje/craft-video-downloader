@@ -77,6 +77,21 @@ try {
 }
 check('failed extraction cleans snapshots', glob($scratch . '/credentials/jar-*') === []);
 putenv('VD_COOKIE_ERROR');
+putenv('VD_HTML_EXTRACTOR=Instagram');
+$refresh = 'Refresh your Instagram cookies in Utilities → Video Downloader Cookies and try again.';
+foreach (['inspect', 'download'] as $action) {
+    try {
+        $downloader->$action('https://videos.example-cdn.test/clip');
+        check("Instagram $action reports an error", false);
+    } catch (Throwable $e) {
+        $message = $e->getMessage();
+        check("Instagram $action suggests refreshing cookies", str_contains($message, $refresh)
+            && !str_contains($message, 'JSONDecodeError') && !str_contains($message, 'secret=value'));
+    }
+}
+putenv('VD_HTML_EXTRACTOR=Other');
+check('other extractors keep their JSON errors', throws(fn() => $downloader->inspect('https://videos.example-cdn.test/clip'), 'Failed to parse JSON'));
+putenv('VD_HTML_EXTRACTOR');
 putenv('VD_COOKIE_LOGIN_ERROR=1');
 try {
     $downloader->inspect('https://videos.example-cdn.test/clip');

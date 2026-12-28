@@ -194,6 +194,10 @@ external proxies/APM for credential forms, as with Craft password forms.
 
 Failed downloads now explain the likely fix (install Deno, update yt-dlp, add cookies) next to the yt-dlp error.
 
+### Instagram session errors
+
+If Instagram returns HTML when yt-dlp expects JSON, the plugin may suggest refreshing your session. Export fresh cookies while signed in to Instagram, save them in **Utilities → Video Downloader Cookies**, then try **Show options** again.
+
 ### TikTok: no watermark
 
 TikTok offers both a watermarked "download" file and clean streams. The plugin always excludes formats yt-dlp flags as watermarked, so you get the clean version. If no clean stream fits your **Max resolution**, the download fails with "format not available" rather than falling back to the watermarked file.
