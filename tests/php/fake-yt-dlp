@@ -88,6 +88,10 @@ foreach ($argvIn as $i => $arg) {
 }
 
 switch ($mode) {
+    case 'unicode-error':
+        fwrite(STDERR, str_pad('ERROR: ', 399, 'x') . "🎬 clip unavailable\n");
+        exit(1);
+
     case 'probe':
         echo json_encode([
             'title' => 'Fake Video',

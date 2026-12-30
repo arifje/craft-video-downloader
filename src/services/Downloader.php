@@ -1264,7 +1264,7 @@ final class Downloader
 
         $text = trim(preg_replace('/\s+/', ' ', implode(' ', $keep)) ?? '');
         if (strlen($text) > 400) {
-            $text = substr($text, 0, 400) . '…';
+            $text = mb_strcut($text, 0, 400, 'UTF-8') . '…';
         }
         return $text;
     }

@@ -117,6 +117,17 @@ try {
     putenv('VD_FAKE_MODE=probe');
     $response = (new FieldDownloads($settings))->inspect('https://videos.example-cdn.test/clip');
     $check('MCP shared inspect service uses managed credentials without returning secrets', $response['meta']['title'] === 'Fake Video' && !str_contains(json_encode($response), $secret));
+    putenv('VD_FAKE_MODE=unicode-error');
+    $settings->toolEnabled = true;
+    $app->getRequest()->cp = true;
+    $app->getRequest()->getHeaders()->set('Accept', 'application/json');
+    $app->getRequest()->setBodyParams(['url' => 'https://videos.example-cdn.test/clip'] + $app->getRequest()->getBodyParams());
+    $app->set('response', new \craft\web\Response());
+    $controller = new \arifje\craftvideodownloader\controllers\ToolController('tool', $plugin);
+    $app->controller = $controller;
+    $response = $controller->runAction('inspect');
+    $check('tool inspection returns JSON-safe truncated Unicode errors', $response->getStatusCode() === 422
+        && json_encode($response->data) !== false && str_ends_with($response->data['error'], 'xxx…'));
     putenv('VD_FAKE_MODE=success');
     $downloader = Downloader::fromSettings($settings);
     $result = $downloader->download('https://videos.example-cdn.test/clip');

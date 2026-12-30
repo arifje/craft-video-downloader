@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.4 - 2026-12-30
+
+- Keep long yt-dlp error messages valid for JSON responses when the length limit falls inside a multibyte character.
+
 ## 2.6.3 - 2026-12-28
 
 - Show where to refresh Instagram cookies when yt-dlp receives HTML instead of JSON during inspection or download with cookies.

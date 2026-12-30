@@ -465,6 +465,8 @@ $raw = "line1\n" . $d->tempBase() . "/abcd/file.mp4 failed\nERROR: token=secret 
 $clean = $d->sanitizeOutput($raw);
 check('temp paths stripped', !str_contains($clean, $scratch));
 check('ERROR line kept', str_contains($clean, 'ERROR:'));
+check('complete emoji at byte limit survives', $d->sanitizeOutput(str_repeat('x', 396) . '🎬more') === str_repeat('x', 396) . '🎬…');
+check('partial accented character is omitted', $d->sanitizeOutput(str_repeat('x', 399) . 'é') === str_repeat('x', 399) . '…');
 check('long output capped', strlen($d->sanitizeOutput(str_repeat('ERROR: x', 500))) <= 401 + 3);
 
 /* ------------------------------------------------- MCP temporary folder */
