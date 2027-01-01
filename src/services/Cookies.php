@@ -161,13 +161,17 @@ final class Cookies
                 || preg_match('/[\t\n]/', $domain . $name . (string) $value)) {
                 throw new \InvalidArgumentException(sprintf('JSON cookie %d needs a domain, a name and a value.', $i + 1));
             }
+            $path = array_key_exists('path', $cookie) ? $cookie['path'] : '/';
+            if (!is_string($path) || !str_starts_with($path, '/') || preg_match('/[\x00-\x1F\x7F]/', $path)) {
+                throw new \InvalidArgumentException(sprintf('JSON cookie %d needs a path starting with / and without control characters.', $i + 1));
+            }
             $hostOnly = !empty($cookie['hostOnly']) || !str_starts_with($domain, '.');
             $expires = $cookie['expirationDate'] ?? $cookie['expires'] ?? 0;
             $expires = !empty($cookie['session']) || !is_numeric($expires) || $expires < 0 ? 0 : (int) $expires;
             $lines[] = (!empty($cookie['httpOnly']) ? '#HttpOnly_' : '') . implode("\t", [
                 $domain,
                 $hostOnly ? 'FALSE' : 'TRUE',
-                is_string($cookie['path'] ?? null) && str_starts_with($cookie['path'], '/') ? $cookie['path'] : '/',
+                $path,
                 !empty($cookie['secure']) ? 'TRUE' : 'FALSE',
                 (string) $expires,
                 $name,

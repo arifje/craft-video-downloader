@@ -56,6 +56,13 @@ $response = $utilitySave(json_encode([$sessionCookie + ['value' => '']], JSON_TH
 $check('utility accepts an explicitly empty JSON cookie value', $response->getStatusCode() === 200
     && $readCookies() === str_replace($secret, '', $content));
 $utilitySave($replacement);
+$response = $utilitySave(json_encode([
+    ['domain' => 'other.test', 'name' => 'other', 'value' => $secret],
+    $sessionCookie + ['path' => 'videos', 'value' => $secret],
+], JSON_THROW_ON_ERROR));
+$check('utility rejects relative JSON paths without changing saved cookies', $response->getStatusCode() === 400
+    && str_contains(json_encode($response->data), 'JSON cookie 2')
+    && !str_contains(json_encode($response->data), $secret) && $readCookies() === $replacement);
 $response = $utilitySave('invalid ' . $secret);
 $check('utility validation error is safe and preserves cookies', $response->getStatusCode() === 400 && !str_contains(json_encode($response->data), $secret) && $readCookies() === $replacement);
 $response = $utilitySave(['unexpected' => $secret]);

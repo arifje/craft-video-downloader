@@ -141,6 +141,14 @@ check('Cookie-Editor JSON converted to Netscape', $read($lenient) === "# Netscap
 $lenient->save('', true);
 $lenient->save(json_encode(['cookies' => [['domain' => '.x.com', 'name' => 'auth', 'value' => 'v', 'path' => '/', 'expires' => -1, 'httpOnly' => false, 'secure' => true]]]));
 check('Playwright storage state converted', $read($lenient) === "# Netscape HTTP Cookie File\n.x.com\tTRUE\t/\tTRUE\t0\tauth\tv\n");
+$scoped = ['domain' => 'example.test', 'name' => 'id', 'value' => 'fixture'];
+foreach ([null, '', 123, 'videos', "/a\tb", "/a\nb", "/a\rb"] as $path) {
+    $payload = json_encode([$scoped + ['path' => $path]], JSON_THROW_ON_ERROR);
+    check('invalid explicit JSON path rejected', throws(fn() => $lenient->save($payload), 'JSON cookie 1'));
+}
+check('JSON import preserves nested cookie paths', str_contains(Cookies::normalize(
+    json_encode([$scoped + ['path' => '/videos/']], JSON_THROW_ON_ERROR)
+), "\t/videos/\t"));
 check('broken JSON rejected with a clear message', throws(fn() => $lenient->save('[{"domain":'), 'JSON'));
 check('JSON cookie without a name rejected', throws(fn() => $lenient->save('[{"domain":".a.test","value":"v"}]'), 'JSON cookie 1'));
 check('invalid record names its line', throws(fn() => $lenient->save("# Netscape HTTP Cookie File\n.a.test\tTRUE\t/\tFALSE\t0\tok\tv\nnot a cookie\n"), 'Line 3'));

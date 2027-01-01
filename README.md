@@ -135,6 +135,8 @@ In **Utilities → Video Downloader Cookies**, paste a Netscape cookies.txt expo
 or a JSON export from an extension such as Cookie-Editor or EditThisCookie (a
 Playwright storage state works too). Each JSON cookie must include a `value`. An empty string is valid.
 A missing or null value rejects the entire import and leaves saved cookies unchanged.
+An omitted `path` defaults to `/`. If provided, it must start with `/` and contain no control characters.
+An invalid path cancels the import without changing saved cookies.
 JSON is converted to cookies.txt. A missing header, a BOM, spaces where tabs should be and decimal expiry times are fixed;
 cookie values and `#HttpOnly_` lines are preserved. A rejected paste names the line
 that is wrong, and nothing is saved.

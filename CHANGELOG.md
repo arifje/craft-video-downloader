@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.5 - 2027-01-01
+
+- Reject invalid JSON cookie paths before merging to prevent accidental updates to cookies scoped to `/`. Omitted paths still default to `/`.
+
 ## 2.6.4 - 2026-12-30
 
 - Keep long yt-dlp error messages valid for JSON responses when the length limit falls inside a multibyte character.
