@@ -912,6 +912,74 @@ final class Downloader
     }
 
     /**
+     * Fetch only the thumbnail the site has for a video, as a JPEG; the video
+     * itself is not downloaded. yt-dlp tries the largest image first and falls
+     * back to smaller ones, and ffmpeg converts what it gets (often WebP).
+     *
+     * @return array{path:string,filename:string,dir:string,width:int,height:int}
+     *         The caller removes dir with removeDir().
+     * @throws \InvalidArgumentException when the URL is rejected
+     * @throws \RuntimeException on any failure
+     */
+    public function downloadThumbnail(string $url): array
+    {
+        $url = self::normalizeUrl($url, $this->allowedHosts);
+        $dir = $this->makeTempDir();
+
+        $cmd = [
+            $this->ytDlpPath,
+            '--skip-download',
+            '--write-thumbnail',
+            '--convert-thumbnails', 'jpg',
+            // The image can be available when no playable format is.
+            '--ignore-no-formats-error',
+            '-o', $dir . '/%(title).150B [%(id)s].%(ext)s',
+            '--no-playlist',
+            '--no-cache-dir',
+            '--restrict-filenames',
+            '--no-warnings',
+            '--socket-timeout', (string) self::SOCKET_TIMEOUT,
+            ...$this->siteArgs($url),
+            '--',
+            $url,
+        ];
+
+        try {
+            $result = $this->runProcess($cmd, null, $this->timeout > 0 ? min(90, $this->timeout) : 90, $dir);
+            if ($result === null) {
+                throw new \RuntimeException(
+                    "Could not run yt-dlp at \"{$this->ytDlpPath}\". Check it's installed and the path is correct in the plugin settings."
+                );
+            }
+            if ($result['timedOut']) {
+                throw new \RuntimeException('Reading the thumbnail timed out.');
+            }
+            if ($result['exitCode'] !== 0) {
+                $stderr = $this->sanitizeOutput($result['stderr']);
+                $hint = $this->failureHint($result['stderr'], $url);
+                throw new \RuntimeException(
+                    ($stderr !== '' ? "yt-dlp could not read the thumbnail: {$stderr}" : 'yt-dlp could not read the thumbnail.')
+                    . ($hint !== null ? ' ' . $hint : '')
+                );
+            }
+
+            $file = $this->findDownloadedFile($dir);
+            if ($file === null) {
+                throw new \RuntimeException('The site has no thumbnail for this video.');
+            }
+            $size = @getimagesize($file);
+            if ($size === false || $size[2] !== IMAGETYPE_JPEG || strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'jpg') {
+                throw new \RuntimeException('The thumbnail could not be converted to a JPEG. Check that ffmpeg is installed on the server.');
+            }
+        } catch (\Throwable $e) {
+            $this->removeDir($dir);
+            throw $e;
+        }
+
+        return ['path' => $file, 'filename' => basename($file), 'dir' => $dir, 'width' => $size[0], 'height' => $size[1]];
+    }
+
+    /**
      * Sanity-check a produced file before it is imported as an asset: it must
      * be non-empty, within the configured size cap, and carry a recognised
      * audio/video container extension.

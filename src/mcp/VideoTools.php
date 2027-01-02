@@ -17,7 +17,8 @@ use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
 
 /**
- * MCP tools for the "Scrape URL" button: read a video URL's details, download
+ * MCP tools for the "Scrape URL" button: read a video URL's details, save its
+ * thumbnail as an image asset, download
  * it into an Assets field's upload folder as a queued job, and follow that
  * job, through the same FieldDownloads service the control panel uses.
  * Registered only when Craft MCP Tools is installed (Plugin::init).
@@ -31,7 +32,7 @@ class VideoTools
     #[McpTool(
         name: 'video_inspect',
         title: 'Inspect a video URL',
-        description: 'Read a video page URL (YouTube, TikTok, Instagram, X and anything else yt-dlp supports) without downloading it: title, uploader, duration, thumbnail and the resolutions that fit the size and resolution limits. Use before video_download to pick a resolution. Uses the administrator-configured cookies automatically; credentials are never returned.',
+        description: 'Read a video page URL (YouTube, TikTok, Instagram, X and anything else yt-dlp supports) without downloading it: title, uploader, duration, thumbnail link and the resolutions that fit the size and resolution limits. Use before video_download to pick a resolution. Saves nothing: to get the thumbnail as an image asset, use video_save_thumbnail. Uses the administrator-configured cookies automatically; credentials are never returned.',
         annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: true),
     )]
     #[McpToolMeta(category: ToolCategory::PLUGIN)]
@@ -46,6 +47,64 @@ class VideoTools
         $normalized = $this->run(fn () => $downloads->url($url));
 
         return $this->run(fn () => $downloads->inspect($normalized));
+    }
+
+    #[McpTool(
+        name: 'video_save_thumbnail',
+        title: 'Create a thumbnail from a video URL',
+        description: 'Create a thumbnail image (poster, cover image, preview image) for an online video: fetches the thumbnail of a video page URL (YouTube, TikTok, Instagram, X and anything else yt-dlp supports) in the largest size available and saves it in Craft as a new JPEG image asset. The video itself is not downloaded. Use this whenever a video URL needs a thumbnail. Pass field (the Assets field the thumbnail is for) or folderId. Returns the asset id, natural key, URL and size right away; no job to follow. The asset is not added to the entry: put the key in the field with update_entry.',
+        annotations: new ToolAnnotations(destructiveHint: false, openWorldHint: true),
+    )]
+    #[McpToolMeta(category: ToolCategory::CONTENT, dangerous: true, capability: Capability::Upload)]
+    public function saveThumbnail(
+        #[Schema(description: 'The video page URL.')]
+        string $url,
+        #[Schema(description: 'Handle of the Assets field the thumbnail is for; its upload location decides the folder. Must accept images, so usually not the video field. Pass this or folderId.')]
+        ?string $field = null,
+        #[Schema(description: 'Id of the volume folder to save in. Pass this or field.')]
+        ?int $folderId = null,
+        #[Schema(description: 'Only with field: the entry the thumbnail is for; for a field inside a Matrix block, the block\'s own entry id. Needed when the upload location uses the entry; the token\'s user must be allowed to edit it.')]
+        ?int $entryId = null,
+        #[Schema(description: 'Site of the entry. Omit for the primary site.')]
+        ?int $siteId = null,
+    ): array {
+        $downloads = $this->downloads();
+        $user = $this->user();
+        if (($field === null) === ($folderId === null)) {
+            throw new ToolCallException('Pass either field (the Assets field the thumbnail is for) or folderId.');
+        }
+        $normalized = $this->run(fn () => $downloads->url($url));
+
+        if ($folderId !== null) {
+            $folder = $this->run(fn () => $downloads->folderById($folderId, $user));
+        } else {
+            $this->run(fn () => $downloads->assertSite($siteId));
+            $element = null;
+            if ($entryId !== null) {
+                $element = $this->run(fn () => $downloads->element($entryId, $siteId, $user));
+                Authorization::assertCanSave($element);
+            }
+            $fieldModel = $this->run(fn () => $downloads->imageField($field, $element));
+            if ($element !== null) {
+                $this->run(fn () => $downloads->assertFieldOnElement($fieldModel, $element));
+            }
+            $folder = $this->run(fn () => $downloads->folder($fieldModel, $element, $user));
+            if ($folder === null || !$folder->volumeId) {
+                throw new ToolCallException('This field\'s upload location could not be resolved to a volume folder, so nothing was saved. Pass the entryId it depends on (for a field inside a Matrix block, the block\'s own entry id), or pass folderId instead of field.');
+            }
+        }
+
+        $saved = $this->run(fn () => $downloads->saveThumbnail($normalized, $folder, $user));
+        $asset = $saved['asset'];
+
+        return array_filter([
+            'assetId' => (int) $asset->id,
+            'key' => $this->key($asset),
+            'url' => $asset->getUrl(),
+            'width' => $saved['width'],
+            'height' => $saved['height'],
+            'next' => 'To use it, put key in the thumbnail field with update_entry.',
+        ], static fn ($value) => $value !== null);
     }
 
     #[McpTool(
@@ -129,12 +188,7 @@ class VideoTools
             if ($asset instanceof Asset && !$asset->getFolder()->volumeId) {
                 $status['warning'] = TemporaryFolder::statusWarning();
             } elseif ($asset instanceof Asset) {
-                $key = ['volume' => $asset->getVolume()->handle, 'filename' => $asset->getFilename()];
-                $path = $asset->getFolder()->path ?? '';
-                if ($path !== '') {
-                    $key['path'] = $path;
-                }
-                $status['result']['key'] = $key;
+                $status['result']['key'] = $this->key($asset);
                 $url = $asset->getUrl();
                 if ($url !== null) {
                     $status['result']['url'] = $url;
@@ -147,6 +201,18 @@ class VideoTools
         }
 
         return array_filter($status, static fn ($value) => $value !== null);
+    }
+
+    /** @return array{volume: string, filename: string, path?: string} */
+    private function key(Asset $asset): array
+    {
+        $key = ['volume' => $asset->getVolume()->handle, 'filename' => $asset->getFilename()];
+        $path = $asset->getFolder()->path ?? '';
+        if ($path !== '') {
+            $key['path'] = $path;
+        }
+
+        return $key;
     }
 
     private function downloads(): FieldDownloads

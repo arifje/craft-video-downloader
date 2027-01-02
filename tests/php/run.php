@@ -469,6 +469,29 @@ check('complete emoji at byte limit survives', $d->sanitizeOutput(str_repeat('x'
 check('partial accented character is omitted', $d->sanitizeOutput(str_repeat('x', 399) . 'é') === str_repeat('x', 399) . '…');
 check('long output capped', strlen($d->sanitizeOutput(str_repeat('ERROR: x', 500))) <= 401 + 3);
 
+/* ---------------------------------------------------------- thumbnail */
+echo "thumbnail download\n";
+
+$thumbArgs = $scratch . '/thumb-args.json';
+putenv('VD_FAKE_MODE=success');
+putenv('VD_FAKE_DUMP_ARGS=' . $thumbArgs);
+$thumb = $d->downloadThumbnail('https://videos.example-cdn.test/clip/1');
+putenv('VD_FAKE_DUMP_ARGS');
+$args = json_decode((string) file_get_contents($thumbArgs), true);
+check('thumbnail is a JPEG with its size', str_ends_with($thumb['path'], '.jpg') && $thumb['width'] === 1 && $thumb['height'] === 1);
+check('the video itself is not downloaded', in_array('--skip-download', $args, true) && !in_array('-f', $args, true));
+check('thumbnail dir can be removed', $d->removeDir($thumb['dir']) && !is_dir($thumb['dir']));
+$before = count(glob($d->tempBase() . '/*') ?: []);
+putenv('VD_FAKE_MODE=badthumb');
+check('unconverted image is refused', throws(fn () => $d->downloadThumbnail('https://videos.example-cdn.test/clip/1'), 'ffmpeg'));
+putenv('VD_FAKE_MODE=nofile');
+check('no thumbnail is reported', throws(fn () => $d->downloadThumbnail('https://videos.example-cdn.test/clip/1'), 'no thumbnail'));
+putenv('VD_FAKE_MODE=fail');
+check('yt-dlp failure is reported', throws(fn () => $d->downloadThumbnail('https://videos.example-cdn.test/clip/1'), 'unavailable'));
+check('private addresses are refused', throws(fn () => $d->downloadThumbnail('http://127.0.0.1/x')));
+check('failed thumbnails leave no files', count(glob($d->tempBase() . '/*') ?: []) === $before);
+putenv('VD_FAKE_MODE');
+
 /* ------------------------------------------------- MCP temporary folder */
 echo "MCP: temporary uploads folder\n";
 

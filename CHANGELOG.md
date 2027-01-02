@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0 - 2027-01-02
+
+- New MCP tool `video_save_thumbnail`: creates a thumbnail from a video URL by saving the site's own thumbnail as a JPEG image asset, in the folder of an Assets field or a folder of your choice. The video is not downloaded. Agents could only find a link to the thumbnail in `video_inspect` before; its description now says that it saves nothing and names the new tool.
+
 ## 2.6.5 - 2027-01-01
 
 - Reject invalid JSON cookie paths before merging to prevent accidental updates to cookies scoped to `/`. Omitted paths still default to `/`.

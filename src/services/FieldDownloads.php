@@ -7,8 +7,10 @@ use arifje\craftvideodownloader\models\Settings;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\elements\Asset;
 use craft\elements\User;
 use craft\fields\Assets as AssetsField;
+use craft\helpers\Assets as AssetsHelper;
 use craft\models\VolumeFolder;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -67,6 +69,25 @@ final class FieldDownloads
         }
 
         return $resolved;
+    }
+
+    /**
+     * The Assets field a thumbnail is for. Unlike field() it does not have to
+     * be enabled for Scrape URL (that setting is about video fields), but it
+     * must accept images.
+     */
+    public function imageField(string $handle, ?ElementInterface $element = null): AssetsField
+    {
+        $field = $element?->getFieldLayout()?->getFieldByHandle($handle)
+            ?? Craft::$app->getFields()->getFieldByHandle($handle);
+        if (!$field instanceof AssetsField) {
+            throw new BadRequestHttpException('Unknown or non-Assets field.');
+        }
+        if ($field->restrictFiles && !in_array(Asset::KIND_IMAGE, (array) ($field->allowedKinds ?? []), true)) {
+            throw new BadRequestHttpException("The field \"{$handle}\" does not accept images. Pass the Assets field the thumbnail belongs in, not the video field.");
+        }
+
+        return $field;
     }
 
     public function assertSite(?int $siteId): void
@@ -160,6 +181,52 @@ final class FieldDownloads
         }
 
         return $folder;
+    }
+
+    /**
+     * A volume folder chosen by id, which $user must be allowed to upload to.
+     */
+    public function folderById(int $folderId, User $user): VolumeFolder
+    {
+        $folder = Craft::$app->getAssets()->getFolderById($folderId);
+        if ($folder === null || !$folder->volumeId) {
+            throw new BadRequestHttpException('Unknown folder, or not a folder in a volume.');
+        }
+        if (!$user->can('saveAssets:' . $folder->getVolume()->uid)) {
+            throw new ForbiddenHttpException('User is not authorized to perform this action.');
+        }
+
+        return $folder;
+    }
+
+    /**
+     * Save the thumbnail a site has for a video as a new image asset.
+     *
+     * @return array{asset: Asset, width: int, height: int}
+     */
+    public function saveThumbnail(string $url, VolumeFolder $folder, User $user): array
+    {
+        @set_time_limit(180);
+        $downloader = Downloader::fromSettings($this->settings);
+        $thumbnail = $downloader->downloadThumbnail($url);
+        try {
+            $asset = new Asset();
+            $asset->tempFilePath = $thumbnail['path'];
+            $asset->setFilename(AssetsHelper::prepareAssetName($thumbnail['filename']));
+            $asset->newFolderId = $folder->id;
+            $asset->setVolumeId($folder->volumeId);
+            $asset->uploaderId = $user->id;
+            $asset->avoidFilenameConflicts = true;
+            $asset->setScenario(Asset::SCENARIO_CREATE);
+            if (!Craft::$app->getElements()->saveElement($asset)) {
+                $errors = implode(' ', $asset->getFirstErrors());
+                throw new \RuntimeException('Could not save the thumbnail.' . ($errors !== '' ? " {$errors}" : ''));
+            }
+        } finally {
+            $downloader->removeDir($thumbnail['dir']);
+        }
+
+        return ['asset' => $asset, 'width' => $thumbnail['width'], 'height' => $thumbnail['height']];
     }
 
     /**

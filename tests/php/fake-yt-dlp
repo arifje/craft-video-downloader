@@ -87,6 +87,12 @@ foreach ($argvIn as $i => $arg) {
     }
 }
 
+if (in_array('--write-thumbnail', $argvIn, true) && in_array($mode, ['success', 'badthumb'], true)) {
+    $jpeg = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=');
+    file_put_contents($outDir . '/Fake_Video [abc123].jpg', $mode === 'badthumb' ? 'RIFFxxxxWEBP' : $jpeg);
+    exit(0);
+}
+
 switch ($mode) {
     case 'unicode-error':
         fwrite(STDERR, str_pad('ERROR: ', 399, 'x') . "🎬 clip unavailable\n");
